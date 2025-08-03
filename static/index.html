@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧算卦 - AI算命大师</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <span class="brand-icon">🔮</span>
+                <span>智慧算卦</span>
+            </div>
+            <div class="nav-search">
+                <input type="text" class="search-input" placeholder="搜索算卦类型、运势解读...">
+                <button class="search-btn">
+                    <span>🔍</span>
+                </button>
+            </div>
+            <div class="nav-actions">
+                {% if user_email %}
+                    <div class="usage-badge">剩余 {{ remaining_uses }} 次</div>
+                    <button class="logout-btn" onclick="logout()">退出</button>
+                {% else %}
+                    <div class="usage-badge">未登录</div>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <h3>算卦分类</h3>
+                <div class="category-list">
+                    <div class="category-item active">
+                        <span class="category-icon">💼</span>
+                        <span>事业运势</span>
+                    </div>
+                    <div class="category-item">
+                        <span class="category-icon">💕</span>
+                        <span>感情运势</span>
+                    </div>
+                    <div class="category-item">
+                        <span class="category-icon">💰</span>
+                        <span>财运分析</span>
+                    </div>
+                    <div class="category-item">
+                        <span class="category-icon">🏥</span>
+                        <span>健康运势</span>
+                    </div>
+                    <div class="category-item">
+                        <span class="category-icon">🎓</span>
+                        <span>学业运势</span>
+                    </div>
+                    <div class="category-item">
+                        <span class="category-icon">🌟</span>
+                        <span>综合运势</span>
+                    </div>
+                </div>
+            </div>
+            
+            {% if user_email and remaining_uses > 0 %}
+            <div class="sidebar-section">
+                <h3>快速算卦</h3>
+                <form class="quick-form" onsubmit="generateFortune(event)">
+                    <input type="text" class="quick-input" id="name" name="name" placeholder="您的姓名" required>
+                    <input type="date" class="quick-input" id="birthdate" name="birthdate" required>
+                    <input type="text" class="quick-input" id="question" name="question" placeholder="想要咨询的问题">
+                    <button type="submit" class="quick-btn" id="submitBtn">
+                        <span id="btnText">开始算卦</span>
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </aside>
+
+        <!-- Content Area -->
+        <main class="content-area">
+            {% if not user_email %}
+                <!-- Hero Section for Non-logged Users -->
+                <section class="hero-section">
+                    <h1 class="hero-title">智慧算卦</h1>
+                    <p class="hero-subtitle">探索命运的奥秘，AI为您揭示人生运势</p>
+                    <div class="hero-features">
+                        <div class="feature-card">
+                            <div class="feature-icon">🔮</div>
+                            <h3>AI智能算卦</h3>
+                            <p>基于传统易学与现代AI技术</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">🌟</div>
+                            <h3>个性化解读</h3>
+                            <p>根据您的信息提供专属运势</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">📊</div>
+                            <h3>多维度分析</h3>
+                            <p>事业、感情、财运全方位解读</p>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Login Message -->
+                <section class="message-section">
+                    <div class="message-card">
+                        <div class="message-content">
+                            <h3>🌟 开启您的命运之旅</h3>
+                            <p>请先登录以获取个性化的算卦服务</p>
+                            <div id="g_id_onload"
+                                 data-client_id="{{ google_client_id }}"
+                                 data-callback="handleCredentialResponse">
+                            </div>
+                            <div class="g_id_signin" data-type="standard"></div>
+                        </div>
+                    </div>
+                </section>
+            {% elif remaining_uses <= 0 %}
+                <!-- Limit Reached Message -->
+                <section class="message-section">
+                    <div class="message-card">
+                        <div class="message-content">
+                            <h3>⏰ 今日次数已用完</h3>
+                            <p>每日限制3次算卦，明天再来探索命运吧！</p>
+                            <button class="reset-btn" onclick="location.reload()">刷新页面</button>
+                        </div>
+                    </div>
+                </section>
+            {% else %}
+                <!-- Hero Section for Logged Users -->
+                <section class="hero-section">
+                    <h1 class="hero-title">欢迎回来</h1>
+                    <p class="hero-subtitle">{{ user_email }}，今日还有 {{ remaining_uses }} 次算卦机会</p>
+                    <div class="hero-features">
+                        <div class="feature-card">
+                            <div class="feature-icon">🎯</div>
+                            <h3>精准预测</h3>
+                            <p>基于您的个人信息精准分析</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">⚡</div>
+                            <h3>即时解读</h3>
+                            <p>AI快速生成专业运势报告</p>
+                        </div>
+                        <div class="feature-card">
+                            <div class="feature-icon">🔒</div>
+                            <h3>隐私保护</h3>
+                            <p>您的信息安全加密保护</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Results Section -->
+                <section class="results-section" id="fortuneResult" style="display: none;">
+                    <div class="results-header">
+                        <h2>🌟 您的运势解读</h2>
+                        <button class="reset-btn" onclick="newFortune()">重新算卦</button>
+                    </div>
+                    <div class="results-grid">
+                        <div class="result-card">
+                            <div class="result-card-header">
+                                <div class="result-icon">🔮</div>
+                                <div class="result-title">运势解读</div>
+                            </div>
+                            <div class="result-content" id="fortuneContent"></div>
+                        </div>
+                    </div>
+                </section>
+            {% endif %}
+        </main>
+    </div>
+
+</body>
+</html>
